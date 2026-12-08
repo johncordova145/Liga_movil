@@ -1,25 +1,26 @@
 {
   "expo": {
-    "name": "liga-basquetbol-movil",
+    "name": "Liga Básquetbol Abancay",
     "slug": "liga-basquetbol-movil",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/league/logo.png",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "pe.fdpb.abancay.ligabasquetbol"
     },
     "android": {
+      "package": "pe.fdpb.abancay.ligabasquetbol",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+        "backgroundColor": "#0A030A",
+        "foregroundImage": "./assets/league/logo.png"
+      }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/league/logo.png"
     }
   }
 }

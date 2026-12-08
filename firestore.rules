@@ -1,0 +1,69 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userRole() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'user';
+    }
+
+    function isAdmin() {
+      return userRole() == 'admin';
+    }
+
+    function isStaff() {
+      return userRole() in ['admin', 'planillero'];
+    }
+
+    // Usuarios y Roles (HU-07 / HU-11)
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'user';
+      allow update: if isAdmin()
+        && !(request.auth.uid == userId && request.resource.data.role != 'admin');
+      allow delete: if isAdmin() && request.auth.uid != userId;
+    }
+
+    // Equipos (HU-03) - lectura pública, escritura solo admin
+    match /teams/{teamId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Jugadores (HU-03 / HU-10) - lectura pública, escritura admin o planillero
+    match /players/{playerId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    // Partidos (HU-01 / HU-06) - lectura pública, escritura admin o planillero
+    match /matches/{matchId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    // Estadísticas por partido (HU-04 / HU-05) - lectura pública, escritura admin o planillero
+    match /player_match_stats/{statId} {
+      allow read: if true;
+      allow write: if isStaff();
+    }
+
+    // Playoffs y Macrorregional (HU-02) - lectura pública, escritura solo admin
+    match /playoff_matches/{playoffId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Noticias (HU-03) - lectura pública, escritura solo admin
+    match /news/{newsId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
