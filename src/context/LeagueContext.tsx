@@ -1,4 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+import { getAuth, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { doc, getDoc, getFirestore, setDoc } from 'firebase/firestore';
 import { isFirebaseConfigured } from '../config/firebase';
 import {
   firebaseLogin,
@@ -49,6 +52,7 @@ interface LeagueContextValue {
 
   // Auth (HU-07 / HU-11)
   login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUserRole: (userId: string, role: UserRole) => Promise<void>;
@@ -168,6 +172,39 @@ export const LeagueProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     setCurrentUser(found);
     await persistLocal({ currentUserId: found.id });
+  };
+
+  const loginWithGoogle = async () => {
+    if (!isFirebaseConfigured) {
+      throw new Error('Firebase no está activo en este entorno.');
+    }
+    if (Platform.OS !== 'web') {
+      throw new Error(
+        'El acceso con Google está disponible en la versión web. En móvil usa correo y contraseña.'
+      );
+    }
+
+    const firebaseAuth = getAuth();
+    const firestoreDb = getFirestore();
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    const credential = await signInWithPopup(firebaseAuth, provider);
+    const fbUser = credential.user;
+
+    const userRef = doc(firestoreDb, 'users', fbUser.uid);
+    const snap = await getDoc(userRef);
+
+    if (!snap.exists()) {
+      const profile: UserProfile = {
+        id: fbUser.uid,
+        name: fbUser.displayName?.trim() || fbUser.email?.split('@')[0] || 'Usuario Google',
+        email: (fbUser.email ?? '').toLowerCase(),
+        role: 'user',
+        createdAt: new Date().toISOString(),
+      };
+      await setDoc(userRef, profile);
+    }
   };
 
   const register = async (name: string, email: string, password: string) => {
@@ -594,6 +631,7 @@ export const LeagueProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         canAccessAdmin,
         isAdmin,
         login,
+        loginWithGoogle,
         register,
         logout,
         updateUserRole,

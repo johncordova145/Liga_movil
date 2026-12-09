@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Alert,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -22,6 +23,7 @@ export const AuthScreen: React.FC = () => {
     isFirebaseMode,
     canAccessAdmin,
     login,
+    loginWithGoogle,
     register,
     logout,
   } = useLeague();
@@ -32,6 +34,14 @@ export const AuthScreen: React.FC = () => {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+
+  const showMessage = (title: string, message: string) => {
+    if (Platform.OS === 'web') {
+      window.alert(`${title}: ${message}`);
+    } else {
+      Alert.alert(title, message);
+    }
+  };
 
   const handleSubmit = async () => {
     try {
@@ -48,9 +58,24 @@ export const AuthScreen: React.FC = () => {
         }
         await register(name, email, password);
       }
-      Alert.alert('Bienvenido', 'Sesión iniciada correctamente.');
+      showMessage('Bienvenido', 'Sesión iniciada correctamente.');
     } catch (e: any) {
-      Alert.alert('Acceso', e?.message ?? 'Error al autenticar.');
+      showMessage('Acceso', e?.message ?? 'Error al autenticar.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    try {
+      setBusy(true);
+      await loginWithGoogle();
+      showMessage('Bienvenido', 'Sesión iniciada con Google.');
+    } catch (e: any) {
+      showMessage(
+        'Acceso con Google',
+        e?.message ?? 'No se pudo iniciar sesión con Google.'
+      );
     } finally {
       setBusy(false);
     }
@@ -195,6 +220,21 @@ export const AuthScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>o continúa con</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <TouchableOpacity
+              disabled={busy}
+              style={[styles.googleBtn, busy && { opacity: 0.6 }]}
+              onPress={handleGoogleLogin}
+            >
+              <Ionicons name="logo-google" size={18} color="#EA4335" />
+              <Text style={styles.googleBtnText}>Continuar con Google</Text>
+            </TouchableOpacity>
+
             {!isFirebaseMode ? (
               <View style={styles.demoBox}>
                 <Text style={styles.demoTitle}>
@@ -281,6 +321,36 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   primaryBtnText: { color: '#1C0D06', fontWeight: '800', fontSize: 14 },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginVertical: 2,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.borderSubtle,
+  },
+  dividerText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  googleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  googleBtnText: {
+    color: '#1F1F1F',
+    fontWeight: '800',
+    fontSize: 14,
+  },
   dangerBtn: {
     flexDirection: 'row',
     alignItems: 'center',

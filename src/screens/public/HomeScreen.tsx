@@ -1,3 +1,4 @@
+import { FlyerCarousel } from '../../components/FlyerCarousel';
 import React, { useMemo } from 'react';
 import {
   Image,
@@ -166,7 +167,7 @@ export const HomeScreen: React.FC = () => {
             </TouchableOpacity>
           ))}
         </View>
-
+        <FlyerCarousel news={news} />  
         {/* Partidos destacados */}
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>{featuredMatches.title}</Text>

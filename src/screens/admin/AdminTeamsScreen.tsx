@@ -12,6 +12,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { FilterChips, GlassCard, TeamBadge } from '../../components/LeagueUI';
 import { useLeague } from '../../context/LeagueContext';
+import { uploadImageToCloudinary } from '../../services/cloudinaryService';
 import { COLORS } from '../../theme/colors';
 import { Team, TEAM_CATEGORIES, TeamCategory } from '../../types/models';
 
@@ -28,6 +29,7 @@ export const AdminTeamsScreen: React.FC = () => {
   const [founded, setFounded] = useState('2020');
   const [localFlagUri, setLocalFlagUri] = useState<string | null>(null);
   const [existingFlagUrl, setExistingFlagUrl] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const resetForm = () => {
     setEditingId(null);
@@ -59,7 +61,7 @@ export const AdminTeamsScreen: React.FC = () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
-      quality: 0.7,
+      quality: 0.6,
     });
     if (!res.canceled && res.assets?.[0]) {
       setLocalFlagUri(res.assets[0].uri);
@@ -69,6 +71,13 @@ export const AdminTeamsScreen: React.FC = () => {
   const handleSave = async () => {
     try {
       if (!name.trim()) throw new Error('Ingresa el nombre del equipo.');
+      setSaving(true);
+
+      let finalFlagUrl = existingFlagUrl;
+      if (localFlagUri) {
+        finalFlagUrl = await uploadImageToCloudinary(localFlagUri);
+      }
+
       await saveTeam({
         id: editingId ?? undefined,
         name,
@@ -78,13 +87,15 @@ export const AdminTeamsScreen: React.FC = () => {
         city,
         coach,
         founded: founded ? Number(founded) : null,
-        flagUrl: existingFlagUrl,
-        localFlagUri,
+        flagUrl: finalFlagUrl,
+        localFlagUri: null,
       });
-      Alert.alert('Guardado', 'Equipo registrado correctamente.');
+      Alert.alert('Guardado', 'Equipo y escudo registrados correctamente.');
       resetForm();
     } catch (e: any) {
       Alert.alert('Error', e?.message ?? 'No se pudo guardar el equipo.');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -174,18 +185,34 @@ export const AdminTeamsScreen: React.FC = () => {
         <TouchableOpacity style={styles.secondaryBtn} onPress={pickLogo}>
           <Ionicons name="image-outline" size={16} color={COLORS.gold} />
           <Text style={styles.secondaryBtnText}>
-            {localFlagUri ? 'Escudo seleccionado ✓' : 'Subir Escudo (Firebase Storage)'}
+            {localFlagUri
+              ? 'Escudo nuevo seleccionado ✓'
+              : existingFlagUrl
+              ? 'Cambiar Escudo (Cloudinary)'
+              : 'Seleccionar Escudo (Cloudinary)'}
           </Text>
         </TouchableOpacity>
 
         <View style={styles.rowGap}>
-          <TouchableOpacity style={styles.primaryBtn} onPress={handleSave}>
+          <TouchableOpacity
+            disabled={saving}
+            style={[styles.primaryBtn, saving && { opacity: 0.6 }]}
+            onPress={handleSave}
+          >
             <Text style={styles.primaryBtnText}>
-              {editingId ? 'Actualizar Club' : 'Guardar Club'}
+              {saving
+                ? 'Subiendo y guardando...'
+                : editingId
+                ? 'Actualizar Club'
+                : 'Guardar Club'}
             </Text>
           </TouchableOpacity>
           {editingId ? (
-            <TouchableOpacity style={styles.secondaryBtn} onPress={resetForm}>
+            <TouchableOpacity
+              disabled={saving}
+              style={styles.secondaryBtn}
+              onPress={resetForm}
+            >
               <Text style={styles.secondaryBtnText}>Cancelar</Text>
             </TouchableOpacity>
           ) : null}

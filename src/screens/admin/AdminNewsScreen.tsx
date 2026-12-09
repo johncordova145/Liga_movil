@@ -51,7 +51,7 @@ export const AdminNewsScreen: React.FC = () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
-      quality: 0.75,
+      quality: 0.35,
     });
     if (!res.canceled && res.assets?.[0]) {
       setLocalImageUri(res.assets[0].uri);

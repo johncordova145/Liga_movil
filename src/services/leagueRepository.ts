@@ -17,10 +17,8 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import {
   firebaseAuth,
-  firebaseStorage,
   firestoreDb,
   isFirebaseConfigured,
 } from '../config/firebase';
@@ -104,22 +102,30 @@ export function slugify(text: string): string {
 }
 
 /**
- * Sube una imagen local (URI) a Firebase Storage si está configurado,
- * o devuelve la misma URI en modo demo local.
+ * Convierte una imagen seleccionada a Data URL compacta para guardarla
+ * directamente en Firestore (funciona en plan gratuito Spark sin Blaze Storage).
  */
 export async function uploadImageAsset(
-  folder: 'teams' | 'news' | 'players',
+  _folder: 'teams' | 'news' | 'players',
   uri: string
 ): Promise<string> {
-  if (!isFirebaseConfigured || !firebaseStorage) {
+  if (uri.startsWith('data:image/')) {
     return uri;
   }
-  const response = await fetch(uri);
-  const blob = await response.blob();
-  const filename = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-  const storageRef = ref(firebaseStorage, filename);
-  await uploadBytes(storageRef, blob);
-  return getDownloadURL(storageRef);
+  try {
+    const response = await fetch(uri);
+    const blob = await response.blob();
+    return await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        resolve(typeof reader.result === 'string' ? reader.result : uri);
+      };
+      reader.onerror = () => resolve(uri);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return uri;
+  }
 }
 
 /**
